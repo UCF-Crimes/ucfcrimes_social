@@ -17,13 +17,15 @@ cp config.example.ini config.ini
 
 Dependencies are declared in `pyproject.toml` and pinned in `uv.lock` ([uv](https://docs.astral.sh/uv/)). `uv add <package>` adds one; Dependabot keeps the lock updated.
 
+Tests: `uv run pytest`. On a server, `uv sync --frozen --no-dev` installs without the test tools.
+
 Fill in the PostgreSQL settings for the shared `crimes` table and enable the desired publisher sections in `config.ini`. The publisher uses the `title`, `place`, and coordinates written by the current loader. Existing monorepo publisher credentials can be used with the same section and key names. Set the CARTO key in `[CARTO]` or through `CARTO_API_KEY`. Meta uses the version configured on the app unless you set `graph_api_version`.
 
 ```sh
 uv run src --config config.ini
 ```
 
-The integrations for Meta, Telegram, and X live in `src/platforms/`.
+The integrations for Meta, Telegram, and X live in `src/platforms/`; the X and Telegram API clients they use are `src/x_client.py` and `src/telegram_client.py`.
 
 Each invocation processes the previous day's reports. Schedule it to run once a day after the loader. Running it again for the same day can repost those reports.
 
