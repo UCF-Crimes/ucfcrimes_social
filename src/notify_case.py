@@ -1,5 +1,6 @@
 """Format a database report and publish it to the enabled social platforms."""
 
+import logging
 from configparser import ConfigParser
 from datetime import datetime
 from functools import partial
@@ -8,7 +9,15 @@ from tempfile import TemporaryDirectory
 
 from image import generate_image
 from platforms import meta, telegram, x
+from clients.meta import MetaError
+from clients.telegram import TelegramError
+from clients.x import XError
 from string_adjustments import get_emojis, titlize
+
+logger = logging.getLogger(__name__)
+
+# Failures the clients report on purpose; anything else is logged with a traceback.
+EXPECTED_ERRORS = (MetaError, TelegramError, XError, ValueError, OSError)
 
 
 def format_datetime(value: datetime | str) -> str:
@@ -44,18 +53,24 @@ def notify_crime(crime, config: ConfigParser) -> bool:
     if not enabled:
         return True
 
+    case_id = crime["case_id"]
     message = format_report(crime)
+    logger.info("Posting case %s: %s", case_id, crime["title"])
+    logger.debug("Caption for case %s:\n%s", case_id, message)
     succeeded = True
     with TemporaryDirectory(prefix="ucfcrimes-social-") as temporary:
         image = Path(temporary) / "caseout.png"
         generate_image(crime, image, config)
         for section, publish in enabled:
             try:
-                publish(config[section], image, message)
-            except Exception as error:
-                print(f"{section} failed for case {crime['case_id']}: {type(error).__name__}")
+                result = publish(config[section], image, message)
+            except EXPECTED_ERRORS as error:
+                logger.error("Case %s not posted to %s: %s", case_id, section, error)
+                succeeded = False
+            except Exception:
+                logger.exception("Case %s not posted to %s: unexpected error", case_id, section)
                 succeeded = False
             else:
-                print(f"{section} published case {crime['case_id']}.")
+                logger.info("Case %s posted to %s (%s)", case_id, section, result)
 
     return succeeded

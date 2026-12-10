@@ -1,6 +1,7 @@
 """Publish the previous day's UCF crime reports."""
 
 import argparse
+import logging
 from configparser import ConfigParser
 from contextlib import closing
 from datetime import date, timedelta
@@ -9,7 +10,10 @@ from pathlib import Path
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
+from logging_setup import setup_logging
 from notify_case import notify_crime
+
+logger = logging.getLogger("ucfcrimes_social")
 
 
 def read_reports(config: ConfigParser, report_date: date):
@@ -32,23 +36,26 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("config.ini"), help="Path to the INI configuration")
     options = parser.parse_args(argv)
+    setup_logging()
     config = ConfigParser(interpolation=None)
     with options.config.open(encoding="utf-8") as config_file:
         config.read_file(config_file)
 
     yesterday = date.today() - timedelta(days=1)
     reports = read_reports(config, yesterday)
-    print(f"Found {len(reports)} reports for {yesterday}.")
+    logger.info("%d reports for %s", len(reports), yesterday.isoformat())
 
-    failed = False
+    failures = 0
     for report in reports:
         try:
             if not notify_crime(report, config):
-                failed = True
-        except Exception as error:
-            print(f"Could not prepare case {report['case_id']}: {type(error).__name__}")
-            failed = True
-    return int(failed)
+                failures += 1
+        except Exception:
+            logger.exception("Case %s could not be prepared", report["case_id"])
+            failures += 1
+    if failures:
+        logger.error("%d of %d cases were not posted everywhere", failures, len(reports))
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
