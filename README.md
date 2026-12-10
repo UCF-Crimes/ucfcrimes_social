@@ -27,7 +27,7 @@ uv run src --config config.ini
 
 The integrations for Meta, Telegram, and X live in `src/platforms/`; the Meta, X and Telegram API clients they use live in `src/clients/`.
 
-Each invocation processes the previous day's reports. Schedule it to run once a day after the loader. Running it again for the same day can repost those reports.
+Each invocation processes the previous day's reports. It logs to stderr at INFO (`LOG_LEVEL=DEBUG` adds the captions); under systemd each line carries its journal priority, so `journalctl -u <unit> -p warning` shows only problems. It exits with status 1 when any report wasn't posted to every enabled platform. Schedule it to run once a day after the loader. Running it again for the same day can repost those reports.
 
 ## Notes
 

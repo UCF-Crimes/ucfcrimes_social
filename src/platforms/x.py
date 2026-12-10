@@ -6,7 +6,7 @@ from pathlib import Path
 from clients.x import XClient, XCredentials
 
 
-def publish(settings: SectionProxy, image_path: Path, message: str, *, place: str) -> None:
+def publish(settings: SectionProxy, image_path: Path, message: str, *, place: str) -> str:
     """Upload the photo with alt text and attach it to a post."""
     credentials = XCredentials(
         consumer_key=settings["CONSUMER_KEY"],
@@ -15,4 +15,5 @@ def publish(settings: SectionProxy, image_path: Path, message: str, *, place: st
         access_token_secret=settings["ACCESS_TOKEN_SECRET"],
     )
     with XClient(credentials) as client:
-        client.post(message, images=[(image_path, f"Map image over {place}")])
+        post_id = client.post(message, images=[(image_path, f"Map image over {place}")])
+    return f"post {post_id}"
