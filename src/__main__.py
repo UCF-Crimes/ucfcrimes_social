@@ -16,9 +16,11 @@ from notify_case import notify_crime
 logger = logging.getLogger("ucfcrimes_social")
 
 # Each case with its coordinates and the text to show for its location, from the geocoder's view
-# (central-florida-geocoder), which owns every location and fallback rule.
+# (central-florida-geocoder), which owns every location and fallback rule. emojis_for() and its
+# crime_emojis rules come from ucfcrimes_db.
 REPORTS_QUERY = """
-    SELECT case_id, title, disposition, campus, address, report_dt, start_dt, end_dt, place, lat, lng
+    SELECT case_id, title, emojis_for(title) AS emojis, disposition, campus, address,
+           report_dt, start_dt, end_dt, place, lat, lng
     FROM ucf_crimes_geo
     WHERE report_dt::date = %s
     ORDER BY report_dt, case_id

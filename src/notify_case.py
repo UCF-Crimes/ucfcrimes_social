@@ -12,7 +12,7 @@ from platforms import meta, telegram, x
 from clients.meta import MetaError
 from clients.telegram import TelegramError
 from clients.x import XError
-from string_adjustments import get_emojis, titlize
+from string_adjustments import titlize
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def format_datetime(value: datetime | str) -> str:
 def format_report(crime) -> str:
     """Build the caption shared by the platform integrations."""
     return "\n".join((
-        crime["title"] + get_emojis(crime["title"]),
+        crime["title"] + (crime.get("emojis") or ""),
         f"Occurred at {titlize(crime['campus'])}, {crime['place']}",
         f"Case: {crime['case_id']}",
         f"Reported on {format_datetime(crime['report_dt'])}",
