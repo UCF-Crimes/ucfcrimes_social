@@ -15,16 +15,13 @@ from notify_case import notify_crime
 
 logger = logging.getLogger("ucfcrimes_social")
 
-# Coordinates and place names come from the geocoder's ucf_locations table. Until it places every
-# campus lot and building, cases it couldn't place fall back to what's stored on crimes.
+# Each case with its coordinates and the text to show for its location, from the geocoder's view
+# (central-florida-geocoder), which owns every location and fallback rule.
 REPORTS_QUERY = """
-    SELECT c.case_id, c.title, c.disposition, c.campus, c.address, c.report_dt, c.start_dt, c.end_dt,
-           COALESCE(l.place, c.place, l.display, c.address) AS place,
-           COALESCE(l.lat, c.lat) AS lat, COALESCE(l.lng, c.lng) AS lng
-    FROM crimes c
-    LEFT JOIN ucf_locations l ON l.location = c.address
-    WHERE c.report_dt::date = %s
-    ORDER BY c.report_dt, c.case_id
+    SELECT case_id, title, disposition, campus, address, report_dt, start_dt, end_dt, place, lat, lng
+    FROM ucf_crimes_geo
+    WHERE report_dt::date = %s
+    ORDER BY report_dt, case_id
 """
 
 
