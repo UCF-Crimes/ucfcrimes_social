@@ -1,6 +1,6 @@
 # UCF Crimes
 
-UCF Crimes gathers data from the UCFPD daily crime log and posts information to Instagram and Discord. Incidents are made public according to the Clery Act, a federal law that requires all U.S. colleges and universities (including foreign campuses of U.S. institutions), both public and private, participating in federal student aid programs to maintain and disclose certain crime statistics and campus security/fire information. All information republished by UCF Crimes is gathered directly from the UCFPD daily crime log, and no erronous or false information is injected into the posts.
+UCF Crimes gathers data from the UCFPD daily crime log and posts information to Instagram, Facebook and Telegram. Incidents are made public according to the Clery Act, a federal law that requires all U.S. colleges and universities (including foreign campuses of U.S. institutions), both public and private, participating in federal student aid programs to maintain and disclose certain crime statistics and campus security/fire information. All information republished by UCF Crimes is gathered directly from the UCFPD daily crime log, and no erronous or false information is injected into the posts.
 
 The UCF Crimes Discord has ability to query over dates and locations. More options will be available in the future.
 
@@ -38,4 +38,5 @@ Each invocation processes the previous day's reports. It logs to stderr at INFO 
 ## Connect
 
 - IG: [@UCFcrimes](https://www.instagram.com/ucfcrimes/)
+- Facebook: [@UCFcrimes](https://www.facebook.com/ucfcrimes)
 - Discord: [UCF Crimes](https://discord.gg/NEEbsbu8Np)
