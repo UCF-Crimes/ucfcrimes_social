@@ -34,7 +34,7 @@ def notify_crime(crime, config: ConfigParser) -> bool:
     publishers = (
         ("META", meta.publish),
         ("TELEGRAM", telegram.publish),
-        ("TWITTER", partial(x.publish, place=crime["place"])),
+        ("X", partial(x.publish, place=crime["place"])),
     )
     enabled = [
         (section, publish)
