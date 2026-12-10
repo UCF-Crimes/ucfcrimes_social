@@ -12,6 +12,7 @@ from psycopg2.extras import RealDictCursor
 
 from logging_setup import setup_logging
 from notify_case import notify_crime
+from string_adjustments import set_title_words
 
 logger = logging.getLogger("ucfcrimes_social")
 
@@ -28,6 +29,7 @@ REPORTS_QUERY = """
 
 
 def read_reports(config: ConfigParser, report_date: date):
+    """The day's reports. Also loads the title-casing words (title_words) used to format them."""
     db = config["POSTGRESQL"] if config.has_section("POSTGRESQL") else config["postgresql"]
     with closing(psycopg2.connect(
         host=db["host"],
@@ -38,7 +40,10 @@ def read_reports(config: ConfigParser, report_date: date):
         connect_timeout=15,
     )) as connection, connection.cursor(cursor_factory=RealDictCursor) as cursor:
         cursor.execute(REPORTS_QUERY, (report_date,))
-        return cursor.fetchall()
+        reports = cursor.fetchall()
+        cursor.execute("SELECT word, written FROM title_words")
+        set_title_words({row["word"]: row["written"] for row in cursor.fetchall()})
+        return reports
 
 
 def main(argv: list[str] | None = None) -> int:
