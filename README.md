@@ -25,7 +25,7 @@ Fill in the PostgreSQL settings for the shared `crimes` table and enable the des
 uv run src --config config.ini
 ```
 
-The integrations for Meta, Telegram, and X live in `src/platforms/`; the X and Telegram API clients they use are `src/x_client.py` and `src/telegram_client.py`.
+The integrations for Meta, Telegram, and X live in `src/platforms/`; the X and Telegram API clients they use live in `src/clients/`.
 
 Each invocation processes the previous day's reports. Schedule it to run once a day after the loader. Running it again for the same day can repost those reports.
 

@@ -3,7 +3,7 @@
 from configparser import SectionProxy
 from pathlib import Path
 
-from telegram_client import TelegramClient
+from clients.telegram import TelegramClient
 
 
 def publish(settings: SectionProxy, image_path: Path, message: str) -> None:

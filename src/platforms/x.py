@@ -3,7 +3,7 @@
 from configparser import SectionProxy
 from pathlib import Path
 
-from x_client import XClient, XCredentials
+from clients.x import XClient, XCredentials
 
 
 def publish(settings: SectionProxy, image_path: Path, message: str, *, place: str) -> None:
