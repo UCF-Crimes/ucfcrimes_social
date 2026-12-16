@@ -3,6 +3,10 @@
     with MetaClient(page_access_token) as meta:
         post = meta.publish_photo(page_id, instagram_user_id, "map.png", "Caption")
 
+    with MetaClient(system_user_token) as meta:
+        fresh = meta.refresh_system_user_token(app_id, app_secret)   # a new 60-day token
+        page_token = MetaClient(fresh.access_token).page_access_token(page_id)
+
 Instagram can't take an upload directly: the photo goes to Facebook first, and
 Instagram fetches it from the Facebook CDN URL.
 """
@@ -52,6 +56,15 @@ class MetaError(Exception):
 
 
 @dataclass(frozen=True)
+class RefreshedToken:
+    access_token: str
+    expires_in: int
+
+    def __repr__(self) -> str:
+        return f"RefreshedToken(<redacted>, expires_in={self.expires_in})"
+
+
+@dataclass(frozen=True)
 class MetaPost:
     facebook_photo_id: str
     instagram_media_id: str
@@ -72,6 +85,7 @@ class MetaClient:
         session: requests.Session | None = None,
         timeout: float | tuple[float, float] = REQUEST_TIMEOUT,
     ):
+        self._token = access_token
         self._base_url = f"{GRAPH_URL}/{api_version.strip('/')}"
         self._headers = {"Authorization": f"Bearer {access_token}"}
         self._session = session or requests.Session()
@@ -141,6 +155,36 @@ class MetaClient:
             if time.monotonic() >= deadline:
                 raise MetaError(f"Instagram container {container_id} not ready after {timeout:g}s (status {status})")
             time.sleep(CONTAINER_POLL_INTERVAL)
+
+    def refresh_system_user_token(self, app_id: str, app_secret: str) -> RefreshedToken:
+        """Exchange this expiring System User token for a new one valid 60 more days.
+
+        The old token keeps working until its own expiry. The app secret and token travel
+        in the query string, as the endpoint requires; neither is ever logged.
+        """
+        body = self._request("GET", "/oauth/access_token", params={
+            "grant_type": "fb_exchange_token",
+            "client_id": app_id,
+            "client_secret": app_secret,
+            "set_token_expires_in_60_days": "true",
+            "fb_exchange_token": self._token,
+        })
+        return RefreshedToken(access_token=body["access_token"], expires_in=int(body.get("expires_in") or 0))
+
+    def get(self, object_id: str, fields: str) -> dict:
+        """Read fields of a Graph object, such as ``get("me", "id,name")`` or ``get("app", "id,name")``."""
+        return self._request("GET", f"/{object_id}", params={"fields": fields})
+
+    def page_access_token(self, page_id: str) -> str:
+        """The Page's own token, as seen by this (System User or user) token."""
+        token = self._request("GET", f"/{page_id}", params={"fields": "access_token"}).get("access_token")
+        if not token:
+            raise MetaError(f"No Page token for {page_id}: is the Page assigned with Content access?")
+        return token
+
+    def debug_token(self, input_token: str) -> dict:
+        """Inspect a token (validity, expires_at, scopes). Call this with an app token, ``app_id|app_secret``."""
+        return self._request("GET", "/debug_token", params={"input_token": input_token}).get("data") or {}
 
     def delete(self, object_id: str) -> None:
         """Delete a Graph object, such as a Page photo."""
