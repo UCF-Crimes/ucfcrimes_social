@@ -1,7 +1,12 @@
-"""Publish the previous day's UCF crime reports."""
+"""Publish the previous day's UCF crime reports.
+
+    uv run src [--config config.ini]                 # refresh tokens, then publish
+    uv run src credentials status|refresh|set ...    # see credentials.py
+"""
 
 import argparse
 import logging
+import sys
 from configparser import ConfigParser
 from contextlib import closing
 from datetime import date, timedelta
@@ -10,6 +15,7 @@ from pathlib import Path
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
+import credentials
 from logging_setup import setup_logging
 from notify_case import notify_crime
 from string_adjustments import set_title_words
@@ -47,13 +53,25 @@ def read_reports(config: ConfigParser, report_date: date):
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["credentials"]:
+        setup_logging()
+        return credentials.main(argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=Path("config.ini"), help="Path to the INI configuration")
     options = parser.parse_args(argv)
     setup_logging()
     config = ConfigParser(interpolation=None)
     with options.config.open(encoding="utf-8") as config_file:
         config.read_file(config_file)
+
+    # Before posting, so a refreshed Page token is used straight away. A failure here
+    # never stops the run: the current tokens usually still have weeks left.
+    try:
+        credentials_ok = credentials.refresh_credentials(config, options.config)
+    except Exception:
+        logger.exception("Token refresh failed unexpectedly; posting with the current tokens")
+        credentials_ok = False
 
     yesterday = date.today() - timedelta(days=1)
     reports = read_reports(config, yesterday)
@@ -69,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
             failures += 1
     if failures:
         logger.error("%d of %d cases were not posted everywhere", failures, len(reports))
-    return 1 if failures else 0
+    return 1 if failures or not credentials_ok else 0
 
 
 if __name__ == "__main__":

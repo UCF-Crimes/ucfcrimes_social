@@ -160,3 +160,46 @@ def test_photo_without_images_raises(sleeps):
     session = FakeSession(FakeResponse(body={"id": "p"}))
     with pytest.raises(MetaError, match="no images"):
         MetaClient(TOKEN, session=session).photo_url("p")
+
+
+def test_refresh_system_user_token(sleeps):
+    session = FakeSession(FakeResponse(body={"access_token": "NEW", "token_type": "bearer", "expires_in": 5183944}))
+    refreshed = MetaClient(TOKEN, session=session).refresh_system_user_token("app1", "s3cret")
+    assert (refreshed.access_token, refreshed.expires_in) == ("NEW", 5183944)
+    method, url, kwargs = session.calls[0]
+    assert (method, url) == ("GET", "https://graph.facebook.com/v27.0/oauth/access_token")
+    assert kwargs["params"] == {
+        "grant_type": "fb_exchange_token",
+        "client_id": "app1",
+        "client_secret": "s3cret",
+        "set_token_expires_in_60_days": "true",
+        "fb_exchange_token": TOKEN,
+    }
+    assert "NEW" not in repr(refreshed)
+
+
+def test_failed_refresh_never_exposes_secrets(sleeps):
+    session = FakeSession(graph_error(400, "Error validating client secret.", code=1))
+    with pytest.raises(MetaError) as error:
+        MetaClient(TOKEN, session=session).refresh_system_user_token("app1", "s3cret")
+    assert "s3cret" not in str(error.value) and TOKEN not in str(error.value)
+    assert str(error.value) == "GET /oauth/access_token -> 400: Error validating client secret."
+
+
+def test_page_access_token(sleeps):
+    session = FakeSession(FakeResponse(body={"access_token": "PAGE", "id": "page1"}))
+    assert MetaClient(TOKEN, session=session).page_access_token("page1") == "PAGE"
+    assert session.calls[0][2]["params"] == {"fields": "access_token"}
+
+
+def test_page_access_token_missing_is_an_error(sleeps):
+    session = FakeSession(FakeResponse(body={"id": "page1"}))
+    with pytest.raises(MetaError, match="Content access"):
+        MetaClient(TOKEN, session=session).page_access_token("page1")
+
+
+def test_debug_token(sleeps):
+    session = FakeSession(FakeResponse(body={"data": {"is_valid": True, "expires_at": 1797000000}}))
+    assert MetaClient("app|secret", session=session).debug_token(TOKEN) == {"is_valid": True, "expires_at": 1797000000}
+    method, url, kwargs = session.calls[0]
+    assert url == "https://graph.facebook.com/v27.0/debug_token" and kwargs["params"] == {"input_token": TOKEN}

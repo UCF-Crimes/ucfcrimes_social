@@ -8,16 +8,17 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from image import generate_image
-from platforms import meta, telegram, x
+from platforms import meta, telegram, threads, x
 from clients.meta import MetaError
 from clients.telegram import TelegramError
+from clients.threads import ThreadsError
 from clients.x import XError
 from string_adjustments import titlize
 
 logger = logging.getLogger(__name__)
 
 # Failures the clients report on purpose; anything else is logged with a traceback.
-EXPECTED_ERRORS = (MetaError, TelegramError, XError, ValueError, OSError)
+EXPECTED_ERRORS = (MetaError, TelegramError, ThreadsError, XError, ValueError, OSError)
 
 
 def format_datetime(value: datetime | str) -> str:
@@ -44,6 +45,7 @@ def notify_crime(crime, config: ConfigParser) -> bool:
         ("META", meta.publish),
         ("TELEGRAM", telegram.publish),
         ("X", partial(x.publish, place=crime["place"])),
+        ("THREADS", partial(threads.publish, meta_settings=config["META"] if config.has_section("META") else None)),
     )
     enabled = [
         (section, publish)
